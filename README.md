@@ -1,111 +1,102 @@
-# CampusLoop — Module 1: Foundation
+# CampusLoop — The Food Pulse of Your Campus
 
-CampusLoop is a campus food-discovery and community-intelligence product. This restarted repository begins with **Module 1 only**: the product foundation, visual system, responsive navigation, landing page, food-inspiration rail and working local discovery interactions.
+CampusLoop is a campus food discovery and community intelligence product. The repository is built module by module.
 
-> **Scope boundary:** Module 1 is a frontend-only demo. Food cards and prices are illustrative sample content, not live campus rankings, confirmed restaurant offers or Swiggy data. Authentication, database, AI chat, Swiggy connection and campus analytics are intentionally reserved for later modules.
+## Current progress
 
-## What Module 1 includes
+- **Module 1 — Foundation:** responsive landing page, navigation, food inspiration and local demo discovery.
+- **Module 2 — Student Platform:** API-backed registration/login, MongoDB user records, protected routes, onboarding preferences, personal dashboard and profile editing.
 
-- React 18 + Vite + TypeScript
-- Tailwind CSS setup and a reusable shadcn-style Button primitive (CVA + `cn` utility)
-- Responsive sticky navbar, collapsible mobile menu and fixed mobile bottom navigation
-- Campus selector persisted in browser local storage
-- Premium food-led landing page and responsive visual layout
-- Food-inspiration preview rail with reduced-motion support
-- Local food search and cuisine / vegetarian / budget filters
-- Sample food cards and meal-period discovery shortcuts
-- AI assistant preview and Local Gems call-to-action
-- Placeholder routes for future modules, so navigation never lands on a broken page
-- Vitest unit tests for the discovery filter
-- Accessibility basics: labels, keyboard focus styles, semantic landmarks and reduced motion
+Modules 3–8 remain on the roadmap. Food discovery cards in Modules 1–2 are illustrative demo content, not live Swiggy or verified campus order data.
 
-## Requirements
+## Stack
 
-- Node.js 20+ (Node 22 recommended)
+- Frontend: React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, React Router.
+- Backend: Node.js, Express, TypeScript, MongoDB/Mongoose, bcrypt and JWT.
+
+## Prerequisites
+
+- Node.js 22+
 - npm 10+
-- Internet access for the initial package install and remote Unsplash / Google Fonts assets
+- Docker Desktop with Compose, or MongoDB Atlas
 
-## Start in VS Code
+## Run locally
+
+### 1. Start MongoDB
 
 ```bash
-# 1. Open this folder in VS Code
-cd campusloop-module-1
+docker compose up -d mongo
+```
 
-# 2. Install packages
+Alternatively, use your own MongoDB Atlas URI.
+
+### 2. Configure the API
+
+```bash
+cd backend
+cp .env.example .env
 npm install
-
-# 3. Start the development server
 npm run dev
 ```
 
-Open **http://localhost:5173**.
+Edit `backend/.env` and set a long random `JWT_SECRET` and your MongoDB URI before registering real accounts.
 
-## Quality checks
+### 3. Configure and start the frontend
+
+In a second terminal, from the repository root:
+
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
+
+### 4. Build and type-check
+
+From the repository root:
 
 ```bash
 npm run typecheck
-npm test
 npm run build
 ```
 
-## Repository structure
+From `backend/`:
 
-```text
-campusloop-module-1/
-├── public/
-├── public/
-│   └── campusloop-mark.svg
-├── src/
-│   ├── app/                 # Router and app entry
-│   ├── components/          # Navbar, bottom nav, food cards, sections, footer
-│   │   └── ui/              # shadcn-style reusable primitives
-│   ├── data/                # Clearly labelled illustrative food data
-│   ├── layouts/             # Shared page shell
-│   ├── lib/                 # Search/filter logic and class utility
-│   ├── pages/               # Landing page and future-module placeholder
-│   ├── styles/              # Global design system and responsive styles
-│   └── main.tsx
-├── docs/
-│   └── MODULE-1.md
-├── components.json         # shadcn/ui CLI configuration
-├── index.html
-├── package.json
-├── tailwind.config.js
-├── postcss.config.js
-├── tsconfig.json
-└── vite.config.ts
+```bash
+npm run typecheck
+npm run build
 ```
 
-## Module 1 architecture
+## Module 2 user journey
 
-`App` owns route definitions. `AppShell` provides the shared navbar and footer. `HomePage` composes feature sections and owns the search/filter state. `FoodPreviewRail`, `DishCard`, `MealPeriodCard` and `SectionHeading` are reusable UI components. `src/data/food.ts` is the temporary demo-data source; `src/lib/discovery.ts` contains pure filtering logic so Module 3 can later replace sample data with API data without rewriting the UI components.
+1. Open `/register` and create a student account.
+2. Complete `/onboarding` with food type, cuisines, budget, dietary preferences and meal periods.
+3. Explore `/dashboard` for preference-matched demo food ideas.
+4. Open `/profile` to update your name, college or campus location.
+5. Sign out and sign in again to test session persistence.
 
-The campus selector currently saves the chosen campus locally. It does not claim that the selection is verified or connected to a university directory.
+## Environment files
 
-## Routes in this module
+- Root `.env`: `VITE_API_URL` for the frontend.
+- `backend/.env`: `PORT`, `CLIENT_ORIGIN`, `MONGODB_URI`, `JWT_SECRET`.
 
-| Route | Current behaviour |
-|---|---|
-| `/` | Working CampusLoop landing / discover page |
-| `/trending` | Module 3 placeholder |
-| `/ai` | Module 5 placeholder |
-| `/gems` | Module 6 placeholder |
-| `/insights` | Module 7 placeholder |
-| `/login`, `/register` | Module 2 placeholder |
-| `/integrations/swiggy` | Module 4 placeholder |
+Never commit `.env` files. Commit `.env.example` files only.
 
-## Build order after Module 1
+## Security status
 
-1. **Module 2 — Student Platform:** backend setup, MongoDB, registration/login, student profile, preferences and protected dashboard.
-2. **Module 3 — Food Discovery:** connect the current food UI to API-backed dishes/restaurants and build trending / meal-period pages.
-3. **Module 4 — Swiggy MCP:** implement only approved OAuth and provider capabilities, on the backend.
-4. **Module 5 — CampusLoop AI:** chat UI, server-side model calls and grounded food recommendations.
-5. **Module 6 — Local Gems:** restaurant submissions, support votes and moderation.
-6. **Module 7 — Campus Intelligence:** consented activity collection and privacy-preserving insights.
-7. **Module 8 — Quality & Deployment:** end-to-end tests, security review, performance and deployment.
+Passwords are bcrypt-hashed, protected API routes use signed JWTs and the auth endpoints are rate-limited. This is a development foundation, not a finished production identity system. Email verification, password reset, refresh-token rotation, secure HttpOnly cookie sessions, audit logging and production deployment hardening are not included yet. Do not use real student personal data in a public deployment until these controls and the applicable privacy requirements are reviewed.
 
-## Notes
+## Roadmap
 
-- Do not put API keys, OAuth tokens or other secrets in `VITE_*` variables. Live integrations will be server-side when their modules are implemented.
-- The current hero and food images are remote image assets. For production, replace them with approved/licensed local assets and configure image optimization/CDN delivery.
-- The `mail` / social links in the footer are placeholders and should be changed to official project links before launch.
+1. Foundation
+2. Student platform
+3. Food discovery
+4. Swiggy integration and personal order history (subject to approved provider access)
+5. CampusLoop AI
+6. Local Gems
+7. Campus intelligence
+8. Testing, security and deployment

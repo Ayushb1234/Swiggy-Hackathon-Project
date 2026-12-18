@@ -1,0 +1,12 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: campusloop-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - campusloop_mongo_data:/data/db
+
+volumes:
+  campusloop_mongo_data:
