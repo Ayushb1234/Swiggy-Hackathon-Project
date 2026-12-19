@@ -13,6 +13,10 @@ import { RestaurantsPage } from '../pages/RestaurantsPage';
 import { RestaurantDetailPage } from '../pages/RestaurantDetailPage';
 import { SwiggyIntegrationPage } from '../pages/SwiggyIntegrationPage';
 import { AiAssistantPage } from '../pages/AiAssistantPage';
+import { LocalGemsPage } from '../pages/LocalGemsPage';
+import { GemDetailPage } from '../pages/GemDetailPage';
+import { AdminGemsPage } from '../pages/AdminGemsPage';
+import { AdminRoute } from '../components/auth/AdminRoute';
 
 export function App() {
   return (
@@ -23,7 +27,8 @@ export function App() {
           <Route path="trending" element={<TrendingPage />} />
           <Route path="restaurants" element={<RestaurantsPage />} />
           <Route path="restaurants/:slug" element={<RestaurantDetailPage />} />
-          <Route path="gems" element={<ComingSoonPage moduleName="Module 6 — Local Gems" />} />
+          <Route path="gems" element={<LocalGemsPage />} />
+          <Route path="gems/:id" element={<GemDetailPage />} />
           <Route path="insights" element={<ComingSoonPage moduleName="Module 7 — Campus Intelligence" />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
@@ -33,6 +38,9 @@ export function App() {
             <Route path="profile" element={<ProfilePage />} />
             <Route path="integrations/swiggy" element={<SwiggyIntegrationPage />} />
             <Route path="ai" element={<AiAssistantPage />} />
+          </Route>
+          <Route element={<AdminRoute />}>
+            <Route path="admin/local-gems" element={<AdminGemsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

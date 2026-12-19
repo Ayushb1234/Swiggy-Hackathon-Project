@@ -7,6 +7,7 @@ import userRoutes from './routes/users.js';
 import discoveryRoutes from './routes/discovery.js';
 import swiggyRoutes from './routes/swiggy.js';
 import aiRoutes from './routes/ai.js';
+import gemsRoutes from './routes/gems.js';
 
 export const app = express();
 
@@ -28,6 +29,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/discovery', discoveryRoutes);
 app.use('/api/swiggy', swiggyRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/gems', gemsRoutes);
 
 app.use((error: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error?.code === 11000) {

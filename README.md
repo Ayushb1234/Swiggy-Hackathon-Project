@@ -9,6 +9,7 @@ CampusLoop is a campus food discovery and community intelligence product. The re
 - **Module 3 — Food Discovery:** trending dishes, restaurant directory, filters, meal periods and restaurant detail pages.
 - **Module 4 — Swiggy Integration:** per-student OAuth scaffolding, personal order history dashboard and opt-in contribution flow.
 - **Module 5 — AI Food Assistant:** conversational recommendations, demo catalog mode, optional OpenAI mode and authorized live search.
+- **Module 6 — Local Gems:** restaurant submissions, community votes/comments and protected moderation workflows.
 ## Stack
 
 - Frontend: React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, React Router.
