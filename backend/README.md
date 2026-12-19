@@ -36,3 +36,7 @@ Set `MONGODB_URI` to your local MongoDB or MongoDB Atlas connection string and r
 - Auth routes are rate-limited.
 - This module does not implement college-email verification, password reset, refresh tokens, or production-grade cookie sessions yet.
 - For production, prefer secure HttpOnly cookies or a hardened token strategy, add email verification and password reset, configure HTTPS, rotate secrets, and review privacy/legal requirements.
+
+## Swiggy Integration (Module 4)
+
+Configure `SWIGGY_MCP_BASE_URL`, `SWIGGY_CLIENT_ID`, `SWIGGY_REDIRECT_URI`, and `SWIGGY_TOKEN_ENCRYPTION_KEY` in `backend/.env` after Swiggy onboarding / callback allowlisting. Run `npm run register:swiggy` from this folder to register the OAuth client against the selected Swiggy MCP environment, then copy the printed client ID into `.env`. Swiggy tokens are stored per CampusLoop user and encrypted at rest.

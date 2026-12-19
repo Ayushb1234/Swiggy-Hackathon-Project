@@ -7,6 +7,7 @@ CampusLoop is a campus food discovery and community intelligence product. The re
 - **Module 1 — Foundation:** responsive landing page, navigation, food inspiration rail and local demo discovery.
 - **Module 2 — Student Platform:** student registration/login, protected routes, onboarding preferences, dashboard and profile.
 - **Module 3 — Food Discovery:** trending dishes, restaurant directory, filters, meal periods and restaurant detail pages.
+- **Module 4 — Swiggy Integration:** per-student OAuth scaffolding, personal order history dashboard and opt-in contribution flow.
 ## Stack
 
 - Frontend: React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, React Router.
@@ -98,3 +99,9 @@ Passwords are bcrypt-hashed, protected API routes use signed JWTs and the auth e
 6. Local Gems
 7. Campus intelligence
 8. Testing, security and deployment
+
+## Module 4 — Swiggy Integration
+
+Module 4 adds per-student Swiggy Food connection using delegated OAuth 2.1 + PKCE, encrypted token storage, saved-address selection, personal order history, order details, CSV export, and an explicitly opt-in/manual campus-food signal contribution flow.
+
+Live Swiggy access remains gated until Swiggy Builders Club enables the selected environment and allowlists the exact callback URI. See `docs/MODULE-4-COPY-PASTE.md` for complete setup. CampusLoop does not fabricate order history.
