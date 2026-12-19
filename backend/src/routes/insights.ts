@@ -59,8 +59,13 @@ router.patch('/consent', asyncRoute(async (req, res) => {
     { $set: { enabled, enabledAt: enabled ? now : null, disabledAt: enabled ? null : now } },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   );
-  if (!enabled) await CampusActivityEvent.deleteMany({ contributorKey: activityContributorKey(req.user!._id.toString()) });
-  res.json({ enabled, message: enabled ? 'Campus activity contribution enabled. Only approved food-discovery categories will be aggregated.' : 'Campus activity contribution disabled and your contributed discovery events were deleted.' });
+  if (enabled) {
+    res.json({ enabled, message: 'Campus activity contribution enabled. Only approved food-discovery categories will be aggregated.' }); return;
+  }
+  // Opting out must always work. Stored events can only be matched to a student while the key is configured.
+  const canDelete = analyticsKeyIsValid();
+  if (canDelete) await CampusActivityEvent.deleteMany({ contributorKey: activityContributorKey(req.user!._id.toString()) });
+  res.json({ enabled, message: canDelete ? 'Campus activity contribution disabled and your contributed discovery events were deleted.' : 'Campus activity contribution disabled.' });
 }));
 
 // This endpoint stores only an allow-listed food dimension, never free-text search terms.

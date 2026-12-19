@@ -34,3 +34,4 @@
 ```env
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-6.3-astra
+```

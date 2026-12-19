@@ -17,7 +17,14 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const secret = process.env.JWT_SECRET;
     if (!secret) throw new Error('JWT_SECRET is not configured');
 
-    const payload = jwt.verify(token, secret) as TokenPayload;
+    let payload: TokenPayload;
+    try {
+      payload = jwt.verify(token, secret, { algorithms: ['HS256'] }) as TokenPayload;
+    } catch {
+      res.status(401).json({ message: 'Your session has expired. Please sign in again.' });
+      return;
+    }
+
     const user = await User.findById(payload.sub);
 
     if (!user) {
@@ -27,7 +34,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     req.user = user as unknown as Express.Request['user'];
     next();
-  } catch {
-    res.status(401).json({ message: 'Your session has expired. Please sign in again.' });
+  } catch (error) {
+    // A database or configuration failure is a server error, not an expired session.
+    next(error);
   }
 }

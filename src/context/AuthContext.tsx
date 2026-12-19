@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { apiRequest, type StudentPreferences, type StudentUser } from '../lib/api';
+import { ApiError, apiRequest, type StudentPreferences, type StudentUser } from '../lib/api';
 
 type AuthResponse = { token: string; user: StudentUser };
 type AuthContextValue = {
@@ -34,8 +34,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const result = await apiRequest<{ user: StudentUser }>('/users/me', { token });
         if (active) setUser(result.user);
-      } catch {
-        if (active) clearSession();
+      } catch (error) {
+        // Only drop the saved token when the server rejects it, not when the API is briefly unreachable.
+        if (active && error instanceof ApiError && error.status === 401) clearSession();
       } finally {
         if (active) setIsLoading(false);
       }

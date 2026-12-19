@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Check, Save, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -35,7 +35,7 @@ export function ProfilePage() {
         <div className="profile-form-card"><div className="profile-form-title"><span className="auth-icon"><UserRound size={19} /></span><div><h2>Personal information</h2><p>Update how your details appear across CampusLoop.</p></div></div>
           {message && <div className="form-success" role="status">{message}</div>}{error && <div className="form-alert" role="alert">{error}</div>}
           <form className="form-stack" onSubmit={handleSubmit}><label className="field-label">Full name<input required minLength={2} maxLength={80} value={fullName} onChange={(e) => setFullName(e.target.value)} /></label><label className="field-label">Email address<input value={user.email} disabled /></label><label className="field-label">College / university<input required maxLength={120} value={college} onChange={(e) => setCollege(e.target.value)} /></label><label className="field-label">Campus city / location<input required maxLength={120} value={campusLocation} onChange={(e) => setCampusLocation(e.target.value)} /></label><div className="profile-actions"><button className="button button-primary" disabled={busy}>{busy ? 'Saving…' : <><Save size={15} /> Save changes</>}</button><button type="button" className="button button-outline" onClick={() => navigate('/dashboard')}>Back to dashboard</button></div></form>
-          <div className="profile-preferences"><div><strong>Your food preferences</strong><span>Set during onboarding</span></div><p>{user.preferences.foodType} · ₹{user.preferences.budgetPerMeal} per meal</p><p>{user.preferences.cuisines.length ? user.preferences.cuisines.join(', ') : 'No cuisines selected yet.'}</p><span className="profile-note">Preference editing will get a dedicated screen in a later iteration. You can currently review your saved choices here.</span></div>
+          <div className="profile-preferences"><div><strong>Your food preferences</strong><span>Set during onboarding</span></div><p>{user.preferences.foodType} · ₹{user.preferences.budgetPerMeal} per meal</p><p>{user.preferences.cuisines.length ? user.preferences.cuisines.join(', ') : 'No cuisines selected yet.'}</p><Link to="/onboarding" className="text-link">Edit food preferences</Link></div>
         </div>
       </div>
     </section>

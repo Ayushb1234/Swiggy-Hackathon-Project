@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 const restaurantCommentSchema = new Schema(
   {
@@ -15,4 +15,4 @@ const restaurantCommentSchema = new Schema(
 
 restaurantCommentSchema.index({ suggestion: 1, createdAt: -1 });
 
-export const RestaurantComment = models.RestaurantComment || model('RestaurantComment', restaurantCommentSchema);
+export const RestaurantComment = model('RestaurantComment', restaurantCommentSchema);

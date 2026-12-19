@@ -29,10 +29,6 @@ function humanDate(value: string) {
   return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-function parseItems(value: string) {
-  return value.split(/,|\n/).map((item) => item.trim()).filter(Boolean).slice(0, 4);
-}
-
 export function SwiggyIntegrationPage() {
   const { token } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -65,7 +61,8 @@ export function SwiggyIntegrationPage() {
   const loadOrders = useCallback(async (nextActiveOnly = activeOnly) => {
     if (!token || !selectedAddressId) return;
     setOrdersLoading(true);
-    setNotice(null);
+    // Clear an old error, but keep the success message that triggered this load.
+    setNotice((current) => current?.kind === 'error' ? null : current);
     try {
       const result = await swiggyRequest<SwiggyOrdersResponse>(`/orders?activeOnly=${nextActiveOnly ? 'true' : 'false'}&orderCount=15`, { token });
       setOrders(result.orders);
@@ -135,10 +132,20 @@ export function SwiggyIntegrationPage() {
     try {
       await swiggyRequest('/addresses/select', { method: 'POST', token, body: { addressId } });
       setSelectedAddressId(addressId);
+      setStatus((current) => current ? { ...current, selectedAddressId: addressId } : current);
       setActiveOnly(false);
       setNotice({ kind: 'success', text: 'Address selected. Your order history will include orders across all saved Swiggy addresses.' });
     } catch (error) {
       setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Could not select that address.' });
+    }
+  }
+
+  async function refreshAddresses() {
+    setNotice(null);
+    try {
+      await loadAddresses();
+    } catch (error) {
+      setNotice({ kind: 'error', text: error instanceof Error ? error.message : 'Unable to refresh saved addresses.' });
     }
   }
 
@@ -228,7 +235,7 @@ export function SwiggyIntegrationPage() {
           <div className="swiggy-order-panel">
             <div className="swiggy-panel-heading"><div><span className="eyebrow">YOUR PERSONAL HISTORY</span><h2>My Swiggy orders</h2><p>Orders are retrieved live from your connected Swiggy account.</p></div><button type="button" className="button button-outline" disabled={!orders.length} onClick={() => downloadOrdersCsv(orders)}><Download size={15} /> Export CSV</button></div>
 
-            <div className="swiggy-address-picker"><div className="swiggy-address-label"><MapPin size={17} /><div><strong>Saved delivery address</strong><small>Choose an address to resolve the food-order request. History itself spans all saved addresses.</small></div></div><select value={selectedAddressId} onChange={(event) => void chooseAddress(event.target.value)} aria-label="Select a saved Swiggy address"><option value="">Select a Swiggy address</option>{addresses.map((address) => <option key={address.id} value={address.id}>{address.addressCategory ? `${address.addressCategory} · ` : ''}{address.addressLine}</option>)}</select><button type="button" className="button button-quiet" onClick={() => void loadAddresses()}><RefreshCw size={14} /> Refresh addresses</button></div>
+            <div className="swiggy-address-picker"><div className="swiggy-address-label"><MapPin size={17} /><div><strong>Saved delivery address</strong><small>Choose an address to resolve the food-order request. History itself spans all saved addresses.</small></div></div><select value={selectedAddressId} onChange={(event) => void chooseAddress(event.target.value)} aria-label="Select a saved Swiggy address"><option value="">Select a Swiggy address</option>{addresses.map((address) => <option key={address.id} value={address.id}>{address.addressCategory ? `${address.addressCategory} · ` : ''}{address.addressLine}</option>)}</select><button type="button" className="button button-quiet" onClick={() => void refreshAddresses()}><RefreshCw size={14} /> Refresh addresses</button></div>
             {addressPagination?.hasMore && <button className="swiggy-load-more" type="button" onClick={() => void loadMoreAddresses()}>Load more saved addresses</button>}
             {addresses.length === 0 && <div className="swiggy-empty"><MapPin size={24} /><strong>No saved Swiggy addresses found</strong><p>Add a delivery address in Swiggy, then refresh this section.</p></div>}
 

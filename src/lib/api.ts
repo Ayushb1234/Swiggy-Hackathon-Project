@@ -22,6 +22,13 @@ export type StudentUser = {
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export async function apiRequest<T>(path: string, options: {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   token?: string | null;
@@ -42,6 +49,6 @@ export async function apiRequest<T>(path: string, options: {
   }
 
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.message || `Request failed (${response.status}).`);
+  if (!response.ok) throw new ApiError(payload.message || `Request failed (${response.status}).`, response.status);
   return payload as T;
 }

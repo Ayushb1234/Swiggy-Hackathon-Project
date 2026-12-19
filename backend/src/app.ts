@@ -23,6 +23,9 @@ const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
 if (trustProxy !== false) app.set('trust proxy', trustProxy);
 app.disable('x-powered-by');
 
+// Runs first so every response, including body-parser errors, carries a request ID.
+app.use(requestLogger);
+
 app.use(helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -46,7 +49,6 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: '64kb', strict: true }));
-app.use(requestLogger);
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

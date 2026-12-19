@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 const restaurantSchema = new Schema(
   {
@@ -22,4 +22,4 @@ const restaurantSchema = new Schema(
 
 restaurantSchema.index({ name: 'text', description: 'text', locality: 'text', cuisines: 'text' });
 
-export const Restaurant = models.Restaurant || model('Restaurant', restaurantSchema);
+export const Restaurant = model('Restaurant', restaurantSchema);

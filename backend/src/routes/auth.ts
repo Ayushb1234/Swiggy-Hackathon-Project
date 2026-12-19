@@ -35,17 +35,24 @@ function asyncRoute(handler: (req: Request, res: Response, next: NextFunction) =
 router.post('/register', asyncRoute(async (req, res) => {
   const { fullName, email, password, college, campusLocation } = req.body ?? {};
 
-  if (typeof fullName !== 'string' || fullName.trim().length < 2) {
-    res.status(400).json({ message: 'Enter your full name (at least 2 characters).' }); return;
+  if (typeof fullName !== 'string' || fullName.trim().length < 2 || fullName.trim().length > 80) {
+    res.status(400).json({ message: 'Full name must be between 2 and 80 characters.' }); return;
   }
-  if (typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+  if (typeof email !== 'string' || email.length > 254 || !/^\S+@\S+\.\S+$/.test(email.trim())) {
     res.status(400).json({ message: 'Enter a valid email address.' }); return;
   }
   if (typeof password !== 'string' || password.length < 8) {
     res.status(400).json({ message: 'Password must contain at least 8 characters.' }); return;
   }
+  // bcrypt only reads the first 72 bytes, so a longer password would be silently cut short.
+  if (Buffer.byteLength(password, 'utf8') > 72) {
+    res.status(400).json({ message: 'Password is too long. Use 72 characters or fewer.' }); return;
+  }
   if (typeof college !== 'string' || !college.trim() || typeof campusLocation !== 'string' || !campusLocation.trim()) {
     res.status(400).json({ message: 'Select your college and campus location.' }); return;
+  }
+  if (college.trim().length > 120 || campusLocation.trim().length > 120) {
+    res.status(400).json({ message: 'College and campus location must be 120 characters or fewer.' }); return;
   }
 
   const normalizedEmail = email.trim().toLowerCase();

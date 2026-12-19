@@ -4,8 +4,11 @@ import { ArrowRight, BadgeCheck, MapPin, MessageCircle, Plus, Search, Store, Thu
 import { useAuth } from '../context/AuthContext';
 import { getGems, submitGem, type GemStatus, type GemSuggestion, type GemSubmission } from '../lib/gemsApi';
 
-const emptyForm: GemSubmission = {
-  name: '', description: '', address: '', locality: '', contactPhone: '', cuisines: [], popularDishes: [],
+// The two list fields stay as raw text while typing; splitting on every keystroke would eat commas and spaces.
+type GemForm = Omit<GemSubmission, 'cuisines' | 'popularDishes'> & { cuisines: string; popularDishes: string };
+
+const emptyForm: GemForm = {
+  name: '', description: '', address: '', locality: '', contactPhone: '', cuisines: '', popularDishes: '',
   priceMin: 50, priceMax: 200, mapsUrl: '', whyStudentsLove: '', imageUrl: '',
 };
 
@@ -19,13 +22,17 @@ const statusLabels: Record<GemStatus, string> = {
   not_proceeding: 'Not proceeding',
 };
 
+function splitList(value: string) {
+  return value.split(',').map((item) => item.trim()).filter(Boolean);
+}
+
 export function LocalGemsPage() {
   const { user, token } = useAuth();
   const [items, setItems] = useState<GemSuggestion[]>([]);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<GemSubmission>(emptyForm);
+  const [form, setForm] = useState<GemForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -46,7 +53,7 @@ export function LocalGemsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  function update<K extends keyof GemSubmission>(key: K, value: GemSubmission[K]) {
+  function update<K extends keyof GemForm>(key: K, value: GemForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -57,7 +64,7 @@ export function LocalGemsPage() {
     setError('');
     setSuccess('');
     try {
-      const result = await submitGem(token, form);
+      const result = await submitGem(token, { ...form, cuisines: splitList(form.cuisines), popularDishes: splitList(form.popularDishes) });
       setSuccess(result.message);
       setForm(emptyForm);
       setShowForm(false);
@@ -109,13 +116,13 @@ export function LocalGemsPage() {
               <label className="field-label">Restaurant / shop name<input required minLength={2} maxLength={100} value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="e.g. Sharma Ji Dosa Corner" /></label>
               <label className="field-label">Short description<input required minLength={15} maxLength={500} value={form.description} onChange={(e) => update('description', e.target.value)} placeholder="What kind of place is it?" /></label>
               <div className="form-two-col">
-                <label className="field-label">Locality<input required value={form.locality} onChange={(e) => update('locality', e.target.value)} placeholder="e.g. Patia" /></label>
+                <label className="field-label">Locality<input required minLength={2} maxLength={120} value={form.locality} onChange={(e) => update('locality', e.target.value)} placeholder="e.g. Patia" /></label>
                 <label className="field-label">Private contact number<input required type="tel" value={form.contactPhone} onChange={(e) => update('contactPhone', e.target.value)} placeholder="Restaurant contact number" /></label>
               </div>
-              <label className="field-label">Full address<textarea required rows={2} value={form.address} onChange={(e) => update('address', e.target.value)} placeholder="Street, landmark, locality, city" /></label>
+              <label className="field-label">Full address<textarea required minLength={5} maxLength={250} rows={2} value={form.address} onChange={(e) => update('address', e.target.value)} placeholder="Street, landmark, locality, city" /></label>
               <div className="form-two-col">
-                <label className="field-label">Cuisines (comma-separated)<input required value={form.cuisines.join(', ')} onChange={(e) => update('cuisines', e.target.value.split(',').map((v) => v.trim()).filter(Boolean))} placeholder="South Indian, Chinese" /></label>
-                <label className="field-label">Popular dishes (comma-separated)<input required value={form.popularDishes.join(', ')} onChange={(e) => update('popularDishes', e.target.value.split(',').map((v) => v.trim()).filter(Boolean))} placeholder="Masala dosa, idli" /></label>
+                <label className="field-label">Cuisines (comma-separated)<input required value={form.cuisines} onChange={(e) => update('cuisines', e.target.value)} placeholder="South Indian, Chinese" /></label>
+                <label className="field-label">Popular dishes (comma-separated)<input required value={form.popularDishes} onChange={(e) => update('popularDishes', e.target.value)} placeholder="Masala dosa, idli" /></label>
               </div>
               <div className="form-two-col">
                 <label className="field-label">Minimum budget (₹)<input required type="number" min={0} max={50000} value={form.priceMin} onChange={(e) => update('priceMin', Number(e.target.value))} /></label>
@@ -141,7 +148,7 @@ export function LocalGemsPage() {
         {loading ? <div className="gems-empty-state">Loading campus suggestions…</div> : items.length ? (
           <div className="gems-grid">{items.map((item) => <GemCard key={item.id} item={item} />)}</div>
         ) : (
-          <div className="gems-empty-state"><div><Store size={26} /></div><h3>No local gems submitted yet</h3><p>Be the first student to introduce your campus to a hidden food favourite.</p><button className="button button-secondary" type="button" onClick={() => setShowForm(true)}>Suggest the first restaurant</button></div>
+          <div className="gems-empty-state"><div><Store size={26} /></div><h3>{search ? `No local gems match “${search}”` : 'No local gems submitted yet'}</h3><p>{search ? 'Try another dish or restaurant name, or suggest a place yourself.' : 'Be the first student to introduce your campus to a hidden food favourite.'}</p><button className="button button-secondary" type="button" onClick={() => setShowForm(true)}>{search ? 'Suggest a restaurant' : 'Suggest the first restaurant'}</button></div>
         )}
       </section>
       <div className="gems-footnote"><Utensils size={14} /> Popularity counts represent CampusLoop community actions, not Swiggy orders or verified sales.</div>

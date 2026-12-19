@@ -155,7 +155,7 @@ export function AiAssistantPage() {
           {notice && <div className="ai-inline-notice"><CircleAlert size={14} />{notice}</div>}
           {error && <div className="ai-inline-error"><CircleAlert size={14} />{error}</div>}
           <form className="ai-compose" onSubmit={(event) => void submitMessage(event)}>
-            <textarea ref={inputRef} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void submitMessage(); } }} placeholder="Ask about food, budget, cuisines or live Swiggy options..." rows={1} maxLength={1200} aria-label="Message CampusLoop AI" disabled={loading} />
+            <textarea ref={inputRef} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void submitMessage(); } }} placeholder="Ask about food, budget, cuisines or live Swiggy options..." rows={1} maxLength={1200} aria-label="Message CampusLoop AI" />
             <div className="ai-compose-bottom"><span>AI can make mistakes. Verify live prices and availability before ordering.</span><button type="submit" disabled={!draft.trim() || loading}><Send size={16} /> Send</button></div>
           </form>
         </div>

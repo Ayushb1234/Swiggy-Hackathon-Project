@@ -12,6 +12,7 @@ CampusLoop is a campus food discovery and community intelligence product. The re
 - **Module 6 — Local Gems:** restaurant submissions, community votes/comments and protected moderation workflows.
 - **Module 7 — Campus Intelligence:** consent-based campus analytics, privacy thresholds, admin/partner insight views.
 - **Module 8 — Quality & Deployment:** API hardening, tests, CI, Docker production files and deployment runbooks.
+
 ## Stack
 
 - Frontend: React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, React Router.
@@ -39,10 +40,22 @@ Alternatively, use your own MongoDB Atlas URI.
 cd backend
 cp .env.example .env
 npm install
+```
+
+Generate a JWT secret, then put it in `backend/.env` as `JWT_SECRET`. The API refuses to start while the placeholder value is still there:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Load the demo restaurants and dishes once, then start the API:
+
+```bash
+npm run seed:discovery
 npm run dev
 ```
 
-Edit `backend/.env` and set a long random `JWT_SECRET` and your MongoDB URI before registering real accounts.
+Without the seed step the Trending and Restaurants pages stay empty.
 
 ### 3. Configure and start the frontend
 
@@ -60,18 +73,10 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
 ### 4. Build and type-check
 
-From the repository root:
+From the repository root, this runs every typecheck, test and production build for both the frontend and the API:
 
 ```bash
-npm run typecheck
-npm run build
-```
-
-From `backend/`:
-
-```bash
-npm run typecheck
-npm run build
+npm run verify
 ```
 
 ## Module 2 user journey
@@ -79,13 +84,13 @@ npm run build
 1. Open `/register` and create a student account.
 2. Complete `/onboarding` with food type, cuisines, budget, dietary preferences and meal periods.
 3. Explore `/dashboard` for preference-matched demo food ideas.
-4. Open `/profile` to update your name, college or campus location.
+4. Open `/profile` to update your name, college or campus location, or to edit your food preferences.
 5. Sign out and sign in again to test session persistence.
 
 ## Environment files
 
 - Root `.env`: `VITE_API_URL` for the frontend.
-- `backend/.env`: `PORT`, `CLIENT_ORIGIN`, `MONGODB_URI`, `JWT_SECRET`.
+- `backend/.env`: `PORT`, `CLIENT_ORIGIN`, `MONGODB_URI`, `JWT_SECRET`, plus the optional Swiggy, OpenAI and analytics keys described below.
 
 Never commit `.env` files. Commit `.env.example` files only.
 
@@ -125,6 +130,9 @@ Add these optional values to `backend/.env`:
 ```env
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-6.3-astra
+```
+
+Leave `OPENAI_API_KEY` blank to use demo mode. The key belongs only in `backend/.env` and must never be prefixed with `VITE_`.
 
 ## Module 7 — Campus Intelligence
 
@@ -159,3 +167,15 @@ Module 8 adds API security middleware, an explicit CORS origin allowlist, global
 npm install
 npm --prefix backend install
 npm run verify
+```
+
+### Health endpoints
+
+- `GET /api/health/live` — process liveness.
+- `GET /api/health/ready` — MongoDB readiness.
+
+### Deployment
+
+See `docs/MODULE-8.md` and `docs/SECURITY-DEPLOYMENT.md`. The Docker Compose deployment expects MongoDB Atlas (or another managed MongoDB service) and a trusted HTTPS reverse proxy/load balancer in front of the web container.
+
+**Production warning:** The inherited student authentication client still stores its bearer JWT in browser localStorage. Before processing real personal/student data, migrate to Secure, HttpOnly, SameSite cookies with CSRF protection and complete the security release gates in `docs/SECURITY-DEPLOYMENT.md`. This repository has not received an independent security audit.

@@ -27,6 +27,13 @@ describe('filterDishes', () => {
     expect(result.every((dish) => dish.price < 100)).toBe(true);
   });
 
+  it('does not treat a non-veg search as vegetarian', () => {
+    for (const query of ['non veg', 'Non-veg biryani', 'nonveg']) {
+      const result = filterDishes(dishes, { query });
+      expect(result.map((dish) => dish.id)).toEqual(['chicken-biryani']);
+    }
+  });
+
   it('understands vegetarian and meal-period words together', () => {
     const result = filterDishes(dishes, { query: 'Veg lunch' });
     expect(result.length).toBeGreaterThan(0);

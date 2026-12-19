@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 const campusAnalyticsConsentSchema = new Schema(
   {
@@ -10,4 +10,4 @@ const campusAnalyticsConsentSchema = new Schema(
   { timestamps: true },
 );
 
-export const CampusAnalyticsConsent = models.CampusAnalyticsConsent || model('CampusAnalyticsConsent', campusAnalyticsConsentSchema);
+export const CampusAnalyticsConsent = model('CampusAnalyticsConsent', campusAnalyticsConsentSchema);

@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 const restaurantVoteSchema = new Schema(
   {
@@ -14,4 +14,4 @@ restaurantVoteSchema.index(
   { unique: true, name: 'uniq_gem_vote_per_user_and_type' },
 );
 
-export const RestaurantVote = models.RestaurantVote || model('RestaurantVote', restaurantVoteSchema);
+export const RestaurantVote = model('RestaurantVote', restaurantVoteSchema);

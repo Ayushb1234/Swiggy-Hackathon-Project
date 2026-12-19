@@ -6,6 +6,7 @@ import { CampusFoodSignal } from '../models/CampusFoodSignal.js';
 import { encryptSecret, decryptSecret } from '../utils/secretBox.js';
 import { createOAuthState, createPkcePair, hashOAuthState, pseudonymousContributorKey, sourceFingerprint } from '../utils/swiggyCrypto.js';
 import { campusAnalyticsKey, analyticsKeyIsValid } from '../utils/analyticsCrypto.js';
+import { parseAllowedOrigins } from '../config/security.js';
 import { callSwiggyForUser, exchangeAuthorizationCode, getSwiggyMcpBaseUrl, revokeSwiggySession, swiggyIntegrationConfigured } from '../services/swiggyMcp.js';
 
 const router = Router();
@@ -15,7 +16,8 @@ function asyncRoute(handler: (req: Request, res: Response, next: NextFunction) =
 }
 
 function frontendRedirect(params: Record<string, string>) {
-  const origin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+  // CLIENT_ORIGIN may be a comma-separated allowlist; the first entry is the primary site.
+  const [origin] = parseAllowedOrigins(process.env.CLIENT_ORIGIN);
   const url = new URL('/integrations/swiggy', origin);
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
   return url.toString();
@@ -107,19 +109,17 @@ router.get('/addresses', asyncRoute(async (req, res) => {
   const result = await callSwiggyForUser(req.user!._id.toString(), 'get_addresses', { page, pageSize: 10 });
   const addresses = Array.isArray(result?.addresses) ? result.addresses : [];
   const total = Number(result?.pagination?.total ?? addresses.length);
-  let selectedAddressId = connection.selectedAddressId || null;
-  if (selectedAddressId && !addresses.some((address: any) => address.id === selectedAddressId)) {
-    // Keep a prior selection when the user is viewing a different page. Verify it separately on select.
-    selectedAddressId = connection.selectedAddressId;
-  } else if (!selectedAddressId && total === 1 && addresses.length === 1) {
-    selectedAddressId = addresses[0].id;
+  // A saved selection is kept even when it is not on this page; it was verified when it was chosen.
+  let selectedAddressId: string | null = connection.selectedAddressId || null;
+  if (!selectedAddressId && total === 1 && addresses.length === 1) {
+    selectedAddressId = String(addresses[0].id);
     connection.selectedAddressId = selectedAddressId;
     await connection.save();
   }
 
   // Phone numbers are deliberately omitted; the student only needs the saved address labels.
   res.json({
-    addresses: addresses.map((address: any) => ({ id: address.id, addressLine: address.addressLine, addressCategory: address.addressCategory, addressTag: address.addressTag })),
+    addresses: addresses.map((address: any) => ({ id: String(address.id), addressLine: address.addressLine, addressCategory: address.addressCategory, addressTag: address.addressTag })),
     pagination: result?.pagination ?? { page, pageSize: 10, total, totalPages: 1, hasMore: false },
     selectedAddressId,
     needsSelection: total > 1 && !selectedAddressId,
@@ -133,7 +133,7 @@ router.post('/addresses/select', asyncRoute(async (req, res) => {
   if (!addressId || addressId.length > 200) { res.status(400).json({ message: 'Choose a valid saved Swiggy address.' }); return; }
   const result = await callSwiggyForUser(req.user!._id.toString(), 'get_addresses', { explicitAddressId: addressId, page: 1, pageSize: 10 });
   const addresses = Array.isArray(result?.addresses) ? result.addresses : [];
-  if (!addresses.some((address: any) => address.id === addressId)) {
+  if (!addresses.some((address: any) => String(address.id) === addressId)) {
     res.status(400).json({ message: 'That address was not returned by your connected Swiggy account. Refresh and choose one of the listed addresses.' }); return;
   }
   await SwiggyConnection.updateOne({ userId: req.user!._id }, { $set: { selectedAddressId: addressId } });
@@ -171,7 +171,7 @@ router.patch('/contribution/consent', asyncRoute(async (req, res) => {
   if (!connection) { res.status(409).json({ message: 'Connect your Swiggy account first.' }); return; }
   connection.analyticsConsent = enabled;
   await connection.save();
-  if (!enabled) {
+  if (!enabled && process.env.SWIGGY_TOKEN_ENCRYPTION_KEY) {
     await CampusFoodSignal.deleteMany({ contributorKey: pseudonymousContributorKey(req.user!._id.toString()) });
   }
   res.json({ enabled, message: enabled ? 'Campus food contribution enabled. You control every sync.' : 'Contribution disabled and your previously contributed signals deleted.' });
@@ -191,6 +191,7 @@ router.post('/contribution/sync', asyncRoute(async (req, res) => {
   if (!connection) { res.status(409).json({ message: 'Connect your Swiggy account first.' }); return; }
   if (!connection.analyticsConsent) { res.status(403).json({ message: 'Enable optional campus contribution before syncing.' }); return; }
   if (!connection.selectedAddressId) { res.status(409).json({ message: 'Select a saved Swiggy address before syncing.' }); return; }
+  if (!analyticsKeyIsValid()) { res.status(503).json({ message: 'Campus analytics is not configured yet. Add a valid base64-encoded 32-byte ANALYTICS_HMAC_KEY to backend/.env before syncing.' }); return; }
 
   const userId = req.user!._id.toString();
   const contributorKey = pseudonymousContributorKey(userId);
@@ -241,7 +242,9 @@ router.post('/disconnect', asyncRoute(async (req, res) => {
   const userId = req.user!._id.toString();
   await revokeSwiggySession(userId);
   await SwiggyOAuthAttempt.deleteMany({ userId });
-  await CampusFoodSignal.deleteMany({ contributorKey: pseudonymousContributorKey(userId) });
+  if (process.env.SWIGGY_TOKEN_ENCRYPTION_KEY) {
+    await CampusFoodSignal.deleteMany({ contributorKey: pseudonymousContributorKey(userId) });
+  }
   res.json({ connected: false, message: 'Swiggy disconnected from CampusLoop.' });
 }));
 

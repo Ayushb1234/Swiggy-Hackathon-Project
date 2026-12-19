@@ -38,11 +38,11 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .brand-mark { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 12px; background: var(--orange); color: #fff; box-shadow: 0 6px 15px rgba(255, 90, 31, .2); }
 .brand-word { font: 800 21px/1 'Manrope', sans-serif; letter-spacing: -1.2px; color: #252424; }
 .brand-word span { color: var(--orange); }
-.campus-picker { display: flex; align-items: center; gap: 9px; padding-left: 19px; min-width: 175px; border-left: 1px solid var(--line); }
+.campus-picker { display: flex; align-items: center; gap: 9px; padding-left: 19px; min-width: 0; border-left: 1px solid var(--line); }
 .campus-pin { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(36, 155, 98, .1); }
 .campus-picker-copy { display: grid; min-width: 0; gap: 2px; }
 .campus-picker-label { color: #9b9ba2; font-size: 10px; font-weight: 600; }
-.campus-picker select { max-width: 184px; padding: 0 15px 0 0; border: 0; outline: 0; appearance: none; color: #3e3f44; background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; text-overflow: ellipsis; }
+.campus-picker select { width: 100%; min-width: 0; max-width: 184px; padding: 0 15px 0 0; border: 0; outline: 0; appearance: none; color: #3e3f44; background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; text-overflow: ellipsis; }
 .campus-chevron { margin-left: -13px; color: #8d8e95; pointer-events: none; }
 .desktop-nav { display: flex; align-items: center; justify-content: center; gap: 5px; margin-inline: auto; }
 .nav-link { position: relative; padding: 11px 12px; border-radius: 9px; color: #6e7079; font-size: 12px; font-weight: 650; white-space: nowrap; transition: color .18s, background .18s; }
@@ -57,6 +57,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .login-link:hover { color: var(--orange); }
 .mobile-menu-button { display: none; width: 42px; height: 42px; place-items: center; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: #fff; }
 .mobile-menu { display: none; }
+/* Shown only on small screens; see the 680px breakpoint below. */
+.bottom-nav { display: none; }
 
 .button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 19px; border: 1px solid transparent; border-radius: 11px; font-size: 12px; font-weight: 750; transition: transform .18s, box-shadow .18s, background .18s, border-color .18s; }
 .button:hover { transform: translateY(-1px); }
@@ -70,6 +72,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .button-dark:hover { background: #393733; }
 .button-ghost { color: #656771; background: transparent; }
 .button-ghost:hover { color: var(--orange); background: #fff1e8; }
+.button-quiet { color: #656771; background: transparent; }
+.button-quiet:hover { color: var(--orange); background: #fff1e8; }
 .button-white { color: #2d2a28; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
 .button-white:hover { background: #fff5ee; }
 .button-small { min-height: 39px; padding-inline: 15px; border-radius: 9px; font-size: 11px; }
@@ -260,11 +264,15 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 @media (max-width: 1180px) {
   .desktop-nav { gap: 0; }
   .nav-link { padding-inline: 9px; font-size: 11px; }
+  .topbar-inner { gap: 12px; }
   .topbar-left { gap: 15px; }
   .topbar-actions { gap: 11px; }
   .hero-section { gap: 35px; }
   .hero-visual { min-height: 430px; }
   .dish-image-wrap { height: 150px; }
+}
+@media (max-width: 1080px) {
+  .swiggy-connect { display: none; }
 }
 @media (max-width: 980px) {
   .topbar-inner { min-height: 70px; }

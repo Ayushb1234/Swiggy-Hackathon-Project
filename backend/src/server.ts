@@ -13,6 +13,12 @@ try {
   const server = app.listen(port, () => {
     console.info(`CampusLoop API listening on port ${port}.`);
   });
+  server.on('error', (error: NodeJS.ErrnoException) => {
+    console.error(error.code === 'EADDRINUSE'
+      ? `Port ${port} is already in use. Stop the other process or change PORT in backend/.env.`
+      : 'CampusLoop API could not start its HTTP server.');
+    process.exit(1);
+  });
 
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;

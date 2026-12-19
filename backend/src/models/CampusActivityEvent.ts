@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 const campusActivityEventSchema = new Schema(
   {
@@ -15,4 +15,4 @@ const campusActivityEventSchema = new Schema(
 );
 
 campusActivityEventSchema.index({ campusKey: 1, dateBucket: 1, dimensionType: 1, dimensionValue: 1 });
-export const CampusActivityEvent = models.CampusActivityEvent || model('CampusActivityEvent', campusActivityEventSchema);
+export const CampusActivityEvent = model('CampusActivityEvent', campusActivityEventSchema);

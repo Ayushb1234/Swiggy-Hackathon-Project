@@ -38,7 +38,7 @@ router.patch('/me/onboarding', asyncRoute(async (req, res) => {
     cuisines: cuisines.map((value: unknown) => String(value).slice(0, 40)).slice(0, 12),
     budgetPerMeal: Number(budgetPerMeal),
     dietaryPreferences: dietaryPreferences.map((value: unknown) => String(value).slice(0, 40)).slice(0, 12),
-    preferredMealPeriods,
+    preferredMealPeriods: [...new Set(preferredMealPeriods as string[])],
     favouriteRestaurants: user.preferences?.favouriteRestaurants ?? [],
   } as typeof user.preferences;
   user.onboardingCompleted = true;

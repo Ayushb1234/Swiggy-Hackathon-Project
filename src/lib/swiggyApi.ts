@@ -91,7 +91,12 @@ export function formatRupees(value: unknown) {
 
 export function downloadOrdersCsv(orders: SwiggyOrderSummary[]) {
   const columns = ['Order ID', 'Restaurant', 'Items', 'Total', 'Status', 'Ordered At'];
-  const escape = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+  const escape = (value: unknown) => {
+    let raw = String(value ?? '');
+    // Stop spreadsheet apps from running a cell that starts like a formula.
+    if (/^[=+\-@\t\r]/.test(raw)) raw = `'${raw}`;
+    return `"${raw.replaceAll('"', '""')}"`;
+  };
   const rows = orders.map((order) => [order.orderId, order.restaurantName, order.orderedItems, order.orderTotal, order.orderStatus, order.orderedTime].map(escape).join(','));
   const csv = [columns.map(escape).join(','), ...rows].join('\r\n');
   const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });

@@ -7,13 +7,15 @@ export function filterDishes(items: Dish[], options: { query?: string; filter?: 
   const filter = options.filter ?? 'all';
   const priceMatch = rawQuery.match(/under\s*(?:₹|rs\.?\s*)?(\d+)/i);
   const maxPrice = priceMatch ? Number(priceMatch[1]) : undefined;
-  const wantsVegetarian = /\b(veg|vegetarian)\b/.test(rawQuery);
+  const wantsNonVegetarian = /\bnon[\s-]?veg(?:etarian)?\b/.test(rawQuery);
+  const wantsVegetarian = !wantsNonVegetarian && /\b(veg|vegetarian)\b/.test(rawQuery);
   const mealMatch = rawQuery.match(/\b(breakfast|lunch|snacks?|dinner|late[ -]?night)\b/);
   const mealWord = mealMatch?.[1].replace(/[ -]/g, '');
   const meal = mealWord === 'latenight' ? 'dinner' : mealWord === 'snack' || mealWord === 'snacks' ? 'snacks' : mealWord;
 
   const cleanedQuery = rawQuery
     .replace(/under\s*(?:₹|rs\.?\s*)?\d+/i, ' ')
+    .replace(/\bnon[\s-]?veg(?:etarian)?\b/g, ' ')
     .replace(/\b(veg|vegetarian|breakfast|lunch|snacks?|dinner|late[ -]?night|bites|food|ideas|dishes)\b/g, ' ')
     .replace(/[₹,]/g, ' ');
   const terms = cleanedQuery.split(/\s+/).filter(Boolean);
@@ -22,7 +24,7 @@ export function filterDishes(items: Dish[], options: { query?: string; filter?: 
     const searchableText = [dish.name, dish.category, dish.description, ...dish.cuisines].join(' ').toLowerCase();
     const matchesWords = terms.every((term) => searchableText.includes(term));
     const matchesInferredPrice = maxPrice === undefined || dish.price < maxPrice;
-    const matchesInferredDiet = !wantsVegetarian || dish.vegetarian;
+    const matchesInferredDiet = wantsNonVegetarian ? !dish.vegetarian : !wantsVegetarian || dish.vegetarian;
     const matchesInferredMeal = !meal || dish.cuisines.includes(meal);
 
     const matchesFilter = filter === 'all'

@@ -82,7 +82,7 @@ export function HomePage() {
 
         <motion.div className="hero-visual" initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
           <div className="hero-photo-main">
-            <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1100&q=85" alt="Freshly prepared pizza topped with vegetables" fetchPriority="high" />
+            <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1100&q=85" alt="Freshly prepared pizza topped with vegetables" {...{ fetchpriority: 'high' }} />
             <div className="hero-photo-shade" />
             <div className="hero-photo-caption"><span>YOUR NEXT CRAVING</span><strong>Good food. Great campus stories.</strong></div>
           </div>
@@ -129,7 +129,7 @@ export function HomePage() {
             <h2>“What should I eat today?”<em> We've all been there.</em></h2>
             <p>Tell CampusLoop what you're craving, how much you want to spend and what you love. Your food shortlist starts with a conversation.</p>
             <Link to="/ai" className="button button-white">Meet your food assistant <ArrowRight size={16} /></Link>
-            <span className="feature-caption">AI assistant experience arrives in Module 5.</span>
+            <span className="feature-caption">Sign in to start a chat. Works in demo mode without an AI key.</span>
           </div>
           <div className="chat-mockup" aria-label="Preview of the CampusLoop AI assistant interface">
             <div className="chat-window-top"><div className="chat-avatar"><Sparkles size={18} /></div><div><strong>CampusLoop AI</strong><span>Food discovery companion</span></div><span className="chat-status"><i /> DEMO PREVIEW</span></div>

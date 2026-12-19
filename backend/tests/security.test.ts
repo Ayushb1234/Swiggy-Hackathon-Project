@@ -37,6 +37,7 @@ test('accepts only canonical base64 values that decode to 32 bytes', () => {
 test('rejects weak or placeholder JWT secrets', () => {
   assert.equal(isStrongJwtSecret('short-secret'), false);
   assert.equal(isStrongJwtSecret('replace-this-with-a-long-random-secret-value'), false);
+  assert.equal(isStrongJwtSecret('GENERATE_A_RANDOM_SECRET_AT_LEAST_32_CHARACTERS'), false);
   assert.equal(isStrongJwtSecret('a'.repeat(40)), true);
 });
 

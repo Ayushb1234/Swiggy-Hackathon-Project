@@ -1,8 +1,57 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
-coverage/
+dist-ssr/
+build/
+*.tsbuildinfo
+.vite/
+.cache/
+
+# Environment files and secrets (only the *.example templates are committed)
 .env
 .env.*
 !.env.example
-.DS_Store
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Tests and coverage
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# Logs
+logs/
 *.log
+
+# Local databases and exports
+mongo-data/
+*.dump
+campusloop-local-gems-leads*.csv
+campusloop-swiggy-orders-*.csv
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+*~
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files and archives
+tmp/
+temp/
+*.tmp
+*.bak
+*.zip

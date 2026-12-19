@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 export const RESTAURANT_SUGGESTION_STATUSES = [
   'submitted',
@@ -51,5 +51,4 @@ restaurantSuggestionSchema.index(
 );
 restaurantSuggestionSchema.index({ name: 'text', description: 'text', locality: 'text', cuisines: 'text' });
 
-export const RestaurantSuggestion =
-  models.RestaurantSuggestion || model('RestaurantSuggestion', restaurantSuggestionSchema);
+export const RestaurantSuggestion = model('RestaurantSuggestion', restaurantSuggestionSchema);

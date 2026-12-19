@@ -2,6 +2,7 @@ import { Dish } from '../models/Dish.js';
 import { Restaurant } from '../models/Restaurant.js';
 import { SwiggyConnection } from '../models/SwiggyConnection.js';
 import { callSwiggyForUser } from './swiggyMcp.js';
+import { extractSearchTerms, getBudget, getMealPeriod, inferCuisine, inferVegetarian, isFoodRecommendationIntent } from './foodQuery.js';
 
 type ChatRole = 'user' | 'assistant';
 type ChatMessage = { role: ChatRole; content: string };
@@ -26,8 +27,17 @@ type ToolRecommendations = {
   swiggyDishes: any[];
 };
 
+// Upstream AI failures. The message is for server logs only and is never sent to the browser.
+export class AiServiceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiServiceError';
+  }
+}
+
 const MAX_HISTORY = 12;
 const MAX_MESSAGE_LENGTH = 1200;
+const MAX_ASSISTANT_LENGTH = 4000;
 const OPENAI_TIMEOUT_MS = 35_000;
 
 function escapeRegex(value: string) {
@@ -36,48 +46,6 @@ function escapeRegex(value: string) {
 
 function safeText(value: unknown, max = 100) {
   return String(value ?? '').trim().slice(0, max);
-}
-
-function getMealPeriod(text: string): string | undefined {
-  const value = text.toLowerCase();
-  if (/breakfast|morning|nashta|subah|dosa|idli/.test(value)) return 'breakfast';
-  if (/lunch|afternoon|noon|dopahar|thali/.test(value)) return 'lunch';
-  if (/snack|evening|tea time|shaam|momo|roll/.test(value)) return 'snacks';
-  if (/dinner|night|late.?night|raat/.test(value)) return 'dinner';
-  return undefined;
-}
-
-function getBudget(text: string, defaultBudget = 150) {
-  const match = text.match(/(?:under|below|within|budget(?:\s+of)?|₹|rs\.?\s*)(?:₹|rs\.?\s*)?(\d{2,4})/i)
-    || text.match(/(\d{2,4})\s*(?:rupees|rs\.?|₹)/i);
-  if (!match) return defaultBudget;
-  const amount = Number(match[1]);
-  return Number.isFinite(amount) ? Math.max(30, Math.min(5000, amount)) : defaultBudget;
-}
-
-function inferCuisine(text: string) {
-  const value = text.toLowerCase();
-  const options = [
-    ['south-indian', /south indian|dosa|idli|uttapam|sambar/],
-    ['north-indian', /north indian|paneer|chole|bhature|paratha|thali/],
-    ['street-food', /street food|chaat|pani puri|golgappa|vada pav/],
-    ['indo-chinese', /chinese|noodles|hakka|manchurian|fried rice/],
-    ['biryani', /biryani|dum biryani/],
-    ['pizza', /pizza/],
-    ['burgers', /burger/],
-  ] as const;
-  return options.find(([, pattern]) => pattern.test(value))?.[0];
-}
-
-function inferVegetarian(text: string, preference?: string) {
-  const value = text.toLowerCase();
-  if (/non.?veg|chicken|mutton|fish|egg/.test(value)) return false;
-  if (/\bveg\b|vegetarian|pure veg|no meat/.test(value)) return true;
-  return preference === 'vegetarian' ? true : undefined;
-}
-
-function isFoodRecommendationIntent(text: string) {
-  return /eat|food|dish|restaurant|cuisine|crav|hungry|order|recommend|suggest|lunch|dinner|breakfast|snack|biryani|dosa|momo|pizza|budget|₹|rupees/i.test(text);
 }
 
 async function searchCampusCatalog(user: StudentContext, args: Record<string, unknown>) {
@@ -93,8 +61,10 @@ async function searchCampusCatalog(user: StudentContext, args: Record<string, un
   const limit = Number.isFinite(limitValue) ? Math.max(1, Math.min(6, limitValue)) : 5;
 
   const dishFilter: Record<string, any> = { price: { $lte: maxPrice } };
-  if (query) {
-    const pattern = new RegExp(escapeRegex(query), 'i');
+  // Match any meaningful word, so "paneer lunch ideas" still finds paneer dishes.
+  const terms = extractSearchTerms(query);
+  const pattern = terms.length ? new RegExp(terms.map(escapeRegex).join('|'), 'i') : undefined;
+  if (pattern) {
     dishFilter.$or = [{ name: pattern }, { description: pattern }, { category: pattern }, { cuisines: pattern }];
   }
   if (cuisine) dishFilter.cuisines = cuisine;
@@ -108,11 +78,8 @@ async function searchCampusCatalog(user: StudentContext, args: Record<string, un
     .lean();
 
   const restaurantFilter: Record<string, any> = { priceForTwo: { $lte: Math.max(maxPrice * 2, 100) } };
-  if (query || cuisine) {
-    const pattern = new RegExp(escapeRegex(query || cuisine.replace(/-/g, ' ')), 'i');
-    restaurantFilter.$or = [{ name: pattern }, { description: pattern }, { locality: pattern }, { cuisines: cuisine || pattern }];
-  }
   if (cuisine) restaurantFilter.cuisines = cuisine;
+  else if (pattern) restaurantFilter.$or = [{ name: pattern }, { description: pattern }, { locality: pattern }, { cuisines: pattern }];
   const restaurants = await Restaurant.find(restaurantFilter)
     .sort({ samplePopularityScore: -1 })
     .limit(Math.min(4, limit))
@@ -165,32 +132,43 @@ function getFunctionCalls(payload: any) {
   return (Array.isArray(payload?.output) ? payload.output : []).filter((item: any) => item?.type === 'function_call');
 }
 
-async function callOpenAI(input: any[], tools: any[]) {
+// Reasoning models must get their own reasoning items back on the next turn. Because requests
+// use store: false, those items are only replayable when their encrypted content is included.
+function isReasoningModel(model: string) {
+  return /^(o\d|gpt-([5-9]|\d{2,})\b)/i.test(model);
+}
+
+async function callOpenAI(input: any[], tools: any[], allowTools = true) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error('OPENAI_API_KEY is not configured.');
-  const response = await fetch('https://api.openai.com/v1/responses', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || 'gpt-6.3-astra',
-      instructions: 'You are CampusLoop AI, a helpful Indian campus-food discovery assistant. Be concise, warm and practical. Use the student profile and tool results; never invent restaurant names, prices, ratings, opening status, discounts, distance, delivery estimates or campus order counts. For any recommendation request, call search_campus_catalog. If the student asks for live Swiggy availability or live delivery choices and the Swiggy tool is available, call search_swiggy_restaurants. Only recommend Swiggy restaurants whose availabilityStatus is exactly OPEN. Mention when catalog results are illustrative demo data. If the student has not provided an essential preference such as budget or dietary type, ask one concise clarifying question when it materially changes recommendations. The demo food catalog has no verified ingredient or allergen metadata, so never claim a dish is gluten-free, allergy-safe, or suitable for a medical diet; advise the student to confirm with the restaurant. Do not initiate cart, checkout, payment or ordering actions; this assistant is discovery-only.',
-      input,
-      tools,
-      tool_choice: 'auto',
-      max_output_tokens: 700,
-      store: false,
-    }),
-    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
-  });
+  const model = process.env.OPENAI_MODEL || 'gpt-6.3-astra';
+  let response: Response;
+  try {
+    response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        instructions: 'You are CampusLoop AI, a helpful Indian campus-food discovery assistant. Be concise, warm and practical. Use the student profile and tool results; never invent restaurant names, prices, ratings, opening status, discounts, distance, delivery estimates or campus order counts. For any recommendation request, call search_campus_catalog. If the student asks for live Swiggy availability or live delivery choices and the Swiggy tool is available, call search_swiggy_restaurants. Only recommend Swiggy restaurants whose availabilityStatus is exactly OPEN. Mention when catalog results are illustrative demo data. If the student has not provided an essential preference such as budget or dietary type, ask one concise clarifying question when it materially changes recommendations. The demo food catalog has no verified ingredient or allergen metadata, so never claim a dish is gluten-free, allergy-safe, or suitable for a medical diet; advise the student to confirm with the restaurant. Do not initiate cart, checkout, payment or ordering actions; this assistant is discovery-only.',
+        input,
+        tools,
+        tool_choice: allowTools ? 'auto' : 'none',
+        // Reasoning tokens count towards this limit, so leave room for the visible answer.
+        max_output_tokens: 2500,
+        store: false,
+        ...(isReasoningModel(model) ? { include: ['reasoning.encrypted_content'] } : {}),
+      }),
+      signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new AiServiceError(error instanceof Error && error.name === 'TimeoutError' ? 'OpenAI request timed out.' : 'OpenAI could not be reached.');
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = typeof payload?.error?.message === 'string' ? payload.error.message : 'The AI service could not complete this request.';
-    const error: any = new Error(message);
-    error.status = response.status;
-    throw error;
+    throw new AiServiceError(`OpenAI request failed with status ${response.status}.`);
   }
   return payload;
 }
@@ -258,7 +236,7 @@ export async function buildAiReply(user: StudentContext, messages: ChatMessage[]
       if (!swiggyReady) {
         return { reply: 'Live Swiggy search is not available yet. Connect your Swiggy account and select a saved delivery address on the Swiggy integration page, then ask me again. I will not guess current opening status or delivery prices.', aiMode: 'demo', swiggySearchAvailable: false, recommendations };
       }
-      const liveQuery = inferCuisine(lastUserMessage)?.replace(/-/g, ' ') || safeText(lastUserMessage.replace(/\b(find|show|search|live|swiggy|restaurants?|currently|open|near|my|saved|address|options|delivery)\b/ig, '').trim(), 60) || 'popular food';
+      const liveQuery = inferCuisine(lastUserMessage)?.replace(/-/g, ' ') || safeText(extractSearchTerms(lastUserMessage).join(' '), 60) || 'popular food';
       try {
         const live = await searchSwiggyRestaurants(user.userId, liveQuery, String(connection!.selectedAddressId));
         recommendations.swiggyRestaurants = live.restaurants;
@@ -270,7 +248,7 @@ export async function buildAiReply(user: StudentContext, messages: ChatMessage[]
       }
     }
     const inferred = {
-      query: lastUserMessage.replace(/(?:under|below|within)\s*₹?\s*\d+/ig, '').trim().slice(0, 80),
+      query: extractSearchTerms(lastUserMessage).join(' ').slice(0, 80),
       cuisine: inferCuisine(lastUserMessage) || '',
       mealPeriod: getMealPeriod(lastUserMessage) || '',
       maxPrice: getBudget(lastUserMessage, user.preferences.budgetPerMeal || 150),
@@ -302,8 +280,10 @@ export async function buildAiReply(user: StudentContext, messages: ChatMessage[]
   ];
   let latestPayload: any;
 
-  for (let turn = 0; turn < 3; turn += 1) {
-    latestPayload = await callOpenAI(input, tools);
+  const maxTurns = 3;
+  for (let turn = 0; turn < maxTurns; turn += 1) {
+    // The last turn may not call tools, so the student always gets a written answer.
+    latestPayload = await callOpenAI(input, tools, turn < maxTurns - 1);
     const calls = getFunctionCalls(latestPayload);
     if (!calls.length) break;
 
@@ -346,8 +326,11 @@ export function validateChatMessages(value: unknown): ChatMessage[] {
     if (!item || !['user', 'assistant'].includes(item.role) || typeof item.content !== 'string') {
       throw new Error('Each message must have a user/assistant role and text content.');
     }
-    const content = item.content.trim();
-    if (!content || content.length > MAX_MESSAGE_LENGTH) throw new Error(`Each message must contain 1–${MAX_MESSAGE_LENGTH} characters.`);
+    let content = item.content.trim();
+    // Earlier assistant replies come from this API and can be longer than a student message.
+    if (item.role === 'assistant') content = content.slice(0, MAX_ASSISTANT_LENGTH);
+    else if (content.length > MAX_MESSAGE_LENGTH) throw new Error(`Each message must contain 1–${MAX_MESSAGE_LENGTH} characters.`);
+    if (!content) throw new Error(`Each message must contain 1–${MAX_MESSAGE_LENGTH} characters.`);
     return { role: item.role as ChatRole, content };
   });
   if (messages[messages.length - 1]?.role !== 'user') throw new Error('The latest chat message must be from the student.');

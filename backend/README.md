@@ -7,6 +7,8 @@ Express + TypeScript + MongoDB API for student registration, login, onboarding a
 ```bash
 cp .env.example .env
 npm install
+# set JWT_SECRET and MONGODB_URI in .env first
+npm run seed:discovery
 npm run dev
 ```
 
@@ -15,6 +17,8 @@ On Windows PowerShell:
 ```powershell
 Copy-Item .env.example .env
 npm install
+# set JWT_SECRET and MONGODB_URI in .env first
+npm run seed:discovery
 npm run dev
 ```
 
@@ -48,6 +52,9 @@ Optional environment variables:
 ```env
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-6.3-astra
+```
+
+When the key is blank, `/api/ai/chat` uses the rule-based demo recommender. When it is set, the server calls the OpenAI Responses API. The key is never sent to the browser and chat content is not stored.
 
 ## Campus Intelligence (Module 7)
 
@@ -61,9 +68,12 @@ The API validates required environment variables during startup. Configure `MONG
 
 The API applies Helmet headers, explicit CORS allowlisting, JSON body-size limits, rate limits, request IDs, redacted structured request logging, generic error responses, graceful shutdown and health/readiness endpoints. Logs intentionally omit request bodies, query strings, authorization headers and provider payloads.
 
-Run backend checks with:
+Run backend checks from the repository root with:
 
 ```bash
 npm run typecheck:api
 npm run test:api
 npm run build:api
+```
+
+`GET /api/health/live` is process liveness. `GET /api/health/ready` verifies MongoDB readiness and returns 503 when the database is unavailable.

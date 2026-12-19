@@ -32,3 +32,4 @@ Add a separate backend-only `ANALYTICS_HMAC_KEY`:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```

@@ -50,7 +50,7 @@ async function refreshConnection(connection: any): Promise<string> {
   const response = await fetch(`${getSwiggyMcpBaseUrl()}/auth/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+    body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: configuredClientId() }),
     signal: AbortSignal.timeout(20_000),
   });
   const payload = await readJsonResponse(response) as TokenResponse;
@@ -58,7 +58,8 @@ async function refreshConnection(connection: any): Promise<string> {
     throw new SwiggyMcpError(payload.error === 'invalid_grant' ? 'Your Swiggy session expired or was revoked. Disconnect and connect Swiggy again.' : (payload.error_description || 'Your Swiggy session could not be refreshed. Please reconnect.'), response.status);
   }
 
-  const nextRefreshToken = payload.refresh_token || payload.access_token;
+  // If the provider does not rotate the refresh token, the current one stays valid.
+  const nextRefreshToken = payload.refresh_token || refreshToken;
   const expiresIn = Number(payload.expires_in || 0);
   if (!expiresIn) throw new SwiggyMcpError('Swiggy refresh response did not include token expiry.');
 

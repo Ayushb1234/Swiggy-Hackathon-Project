@@ -44,7 +44,7 @@ export function isValidBase64Key(value: string | undefined): boolean {
 
 export function isStrongJwtSecret(value: string | undefined): boolean {
   if (!value || value.length < 32) return false;
-  if (/^(replace|change|your-|development|password|secret)/i.test(value)) return false;
+  if (/^(replace|change|generate|paste|your-|development|password|secret)/i.test(value)) return false;
   return true;
 }
 

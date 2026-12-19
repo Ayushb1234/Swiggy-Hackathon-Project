@@ -13,7 +13,7 @@ export function OnboardingPage() {
   const [foodType, setFoodType] = useState<'all' | 'vegetarian' | 'non-vegetarian'>(user?.preferences.foodType ?? 'all');
   const [cuisines, setCuisines] = useState<string[]>(user?.preferences.cuisines ?? []);
   const [dietaryPreferences, setDietaryPreferences] = useState<string[]>(user?.preferences.dietaryPreferences ?? []);
-  const [preferredMealPeriods, setPreferredMealPeriods] = useState<string[]>(user?.preferences.preferredMealPeriods ?? ['lunch', 'dinner']);
+  const [preferredMealPeriods, setPreferredMealPeriods] = useState<string[]>(user?.preferences.preferredMealPeriods.length ? user.preferences.preferredMealPeriods : ['lunch', 'dinner']);
   const [budgetPerMeal, setBudgetPerMeal] = useState(user?.preferences.budgetPerMeal ?? 150);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

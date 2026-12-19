@@ -1,4 +1,4 @@
-import { Schema, model, models } from 'mongoose';
+import { Schema, model } from 'mongoose';
 
 const campusFoodSignalSchema = new Schema(
   {
@@ -18,4 +18,4 @@ const campusFoodSignalSchema = new Schema(
 );
 
 campusFoodSignalSchema.index({ campusKey: 1, dateBucket: 1, mealPeriod: 1, dishName: 1 });
-export const CampusFoodSignal = models.CampusFoodSignal || model('CampusFoodSignal', campusFoodSignalSchema);
+export const CampusFoodSignal = model('CampusFoodSignal', campusFoodSignalSchema);
