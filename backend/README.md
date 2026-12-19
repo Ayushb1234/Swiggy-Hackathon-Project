@@ -54,3 +54,16 @@ OPENAI_MODEL=gpt-6.3-astra
 The `/api/insights` routes require CampusLoop authentication. Set `ANALYTICS_HMAC_KEY` to a separate base64-encoded 32-byte random key before enabling analytics consent. Consent is opt-in; disabling it deletes that user's CampusLoop activity events. The Swiggy contribution consent remains separate, and new / re-synced Swiggy dish-line records receive a one-way `campusKey`.
 
 The overview is scoped to the authenticated account's college and campus. Groups are suppressed below five distinct contributors. It reports contributed dish-line units, filter selections and Local Gems votes as separate signal types—not total orders or sales.
+
+## Module 8 — API hardening
+
+The API validates required environment variables during startup. Configure `MONGODB_URI`, a random `JWT_SECRET` of at least 32 characters, and a comma-separated `CLIENT_ORIGIN` allowlist. Production origins and production Swiggy callback URLs must use HTTPS.
+
+The API applies Helmet headers, explicit CORS allowlisting, JSON body-size limits, rate limits, request IDs, redacted structured request logging, generic error responses, graceful shutdown and health/readiness endpoints. Logs intentionally omit request bodies, query strings, authorization headers and provider payloads.
+
+Run backend checks with:
+
+```bash
+npm run typecheck:api
+npm run test:api
+npm run build:api

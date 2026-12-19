@@ -9,40 +9,79 @@ import swiggyRoutes from './routes/swiggy.js';
 import aiRoutes from './routes/ai.js';
 import gemsRoutes from './routes/gems.js';
 import insightsRoutes from './routes/insights.js';
+import healthRoutes from './routes/health.js';
+import { parseAllowedOrigins, isAllowedOrigin, parseTrustProxy } from './config/security.js';
+import { requestLogger } from './middleware/requestLogger.js';
+import { notFound } from './middleware/notFound.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 export const app = express();
 
-app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173' }));
-app.use(express.json({ limit: '20kb' }));
+const allowedOrigins = parseAllowedOrigins(process.env.CLIENT_ORIGIN);
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+
+if (trustProxy !== false) app.set('trust proxy', trustProxy);
+app.disable('x-powered-by');
+
+app.use(helmet({
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
+
+app.use(cors({
+  origin(origin, callback) {
+    // Requests without an Origin header include health checks and server-to-server calls.
+    if (!origin || isAllowedOrigin(origin, allowedOrigins)) {
+      callback(null, true);
+      return;
+    }
+    callback(null, false);
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+  exposedHeaders: ['X-Request-Id'],
+  credentials: false,
+  maxAge: 600,
+  optionsSuccessStatus: 204,
+}));
+
+app.use(express.json({ limit: '64kb', strict: true }));
+app.use(requestLogger);
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path.startsWith('/health'),
+  message: { message: 'Too many API requests. Please try again later.' },
+});
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
-  standardHeaders: 'draft-7',
+  limit: 20,
+  standardHeaders: true,
   legacyHeaders: false,
-  message: { message: 'Too many authentication requests. Try again in 15 minutes.' },
+  message: { message: 'Too many authentication attempts. Try again in 15 minutes.' },
 });
 
-app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'CampusLoop API' }));
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'AI request limit reached. Please try again later.' },
+});
+
+app.use('/api/', apiLimiter);
+app.use('/api/health', healthRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/discovery', discoveryRoutes);
 app.use('/api/swiggy', swiggyRoutes);
-app.use('/api/ai', aiRoutes);
+app.use('/api/ai', aiLimiter, aiRoutes);
 app.use('/api/gems', gemsRoutes);
 app.use('/api/insights', insightsRoutes);
 
-app.use((error: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  if (error?.code === 11000) {
-    res.status(409).json({ message: 'An account with this email already exists.' }); return;
-  }
-  const upstreamStatus = Number(error?.status);
-  if (upstreamStatus >= 400 && upstreamStatus < 500) {
-    res.status(upstreamStatus).json({ message: typeof error?.message === 'string' ? error.message : 'The connected service rejected the request.' });
-    return;
-  }
-  // Avoid logging request bodies or upstream payloads that may contain account data.
-  console.error(`[CampusLoop API] ${error?.name || 'Error'}: ${error?.message || 'Unhandled server error'}`);
-  res.status(500).json({ message: 'Something went wrong. Please try again.' });
-});
+app.use(notFound);
+app.use(errorHandler);

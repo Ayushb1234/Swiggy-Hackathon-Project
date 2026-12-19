@@ -11,6 +11,7 @@ CampusLoop is a campus food discovery and community intelligence product. The re
 - **Module 5 — AI Food Assistant:** conversational recommendations, demo catalog mode, optional OpenAI mode and authorized live search.
 - **Module 6 — Local Gems:** restaurant submissions, community votes/comments and protected moderation workflows.
 - **Module 7 — Campus Intelligence:** consent-based campus analytics, privacy thresholds, admin/partner insight views.
+- **Module 8 — Quality & Deployment:** API hardening, tests, CI, Docker production files and deployment runbooks.
 ## Stack
 
 - Frontend: React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, React Router.
@@ -147,3 +148,14 @@ ANALYTICS_HMAC_KEY=your-generated-base64-key
 ```
 
 Install updated frontend dependencies from the repository root with `npm install` (Module 7 adds Recharts). Then run `npm run typecheck`, `npm test`, `npm run typecheck:api` and the dev servers. See `docs/MODULE-7.md` and `docs/MODULE-7-COPY-PASTE.md` for implementation and setup.
+
+## Module 8 — Quality, Security & Deployment
+
+Module 8 adds API security middleware, an explicit CORS origin allowlist, global/authentication/AI rate limits, environment validation, request IDs, privacy-conscious request logs, safe error responses, live/readiness health endpoints, graceful shutdown, backend unit tests, GitHub Actions CI, and Docker deployment files.
+
+### Verify locally
+
+```bash
+npm install
+npm --prefix backend install
+npm run verify
