@@ -8,6 +8,7 @@ CampusLoop is a campus food discovery and community intelligence product. The re
 - **Module 2 — Student Platform:** student registration/login, protected routes, onboarding preferences, dashboard and profile.
 - **Module 3 — Food Discovery:** trending dishes, restaurant directory, filters, meal periods and restaurant detail pages.
 - **Module 4 — Swiggy Integration:** per-student OAuth scaffolding, personal order history dashboard and opt-in contribution flow.
+- **Module 5 — AI Food Assistant:** conversational recommendations, demo catalog mode, optional OpenAI mode and authorized live search.
 ## Stack
 
 - Frontend: React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, React Router.
@@ -105,3 +106,19 @@ Passwords are bcrypt-hashed, protected API routes use signed JWTs and the auth e
 Module 4 adds per-student Swiggy Food connection using delegated OAuth 2.1 + PKCE, encrypted token storage, saved-address selection, personal order history, order details, CSV export, and an explicitly opt-in/manual campus-food signal contribution flow.
 
 Live Swiggy access remains gated until Swiggy Builders Club enables the selected environment and allowlists the exact callback URI. See `docs/MODULE-4-COPY-PASTE.md` for complete setup. CampusLoop does not fabricate order history.
+
+## Module 5 — CampusLoop AI Food Assistant
+
+The `/ai` page is protected behind student login. The backend exposes `GET /api/ai/status` and `POST /api/ai/chat`.
+
+- With `OPENAI_API_KEY` configured, the assistant uses the OpenAI Responses API and server-side function calling.
+- Without an API key, the assistant uses a clearly labelled deterministic demo mode backed by the seeded CampusLoop food catalog.
+- If a student has connected Swiggy and selected a saved address, the assistant can use the documented `search_restaurants` Food MCP tool for live restaurant discovery. Only results with `availabilityStatus: OPEN` are shown as live recommendations.
+- AI conversations are not stored in MongoDB. Chat requests are rate-limited and limited to 12 messages, 1,200 characters per message.
+- The assistant is discovery-only. It does not edit the Swiggy cart, pay, or place orders.
+
+Add these optional values to `backend/.env`:
+
+```env
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-6.3-astra

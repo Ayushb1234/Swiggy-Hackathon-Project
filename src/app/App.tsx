@@ -12,6 +12,7 @@ import { TrendingPage } from '../pages/TrendingPage';
 import { RestaurantsPage } from '../pages/RestaurantsPage';
 import { RestaurantDetailPage } from '../pages/RestaurantDetailPage';
 import { SwiggyIntegrationPage } from '../pages/SwiggyIntegrationPage';
+import { AiAssistantPage } from '../pages/AiAssistantPage';
 
 export function App() {
   return (
@@ -22,7 +23,6 @@ export function App() {
           <Route path="trending" element={<TrendingPage />} />
           <Route path="restaurants" element={<RestaurantsPage />} />
           <Route path="restaurants/:slug" element={<RestaurantDetailPage />} />
-          <Route path="ai" element={<ComingSoonPage moduleName="Module 5 — CampusLoop AI" />} />
           <Route path="gems" element={<ComingSoonPage moduleName="Module 6 — Local Gems" />} />
           <Route path="insights" element={<ComingSoonPage moduleName="Module 7 — Campus Intelligence" />} />
           <Route path="login" element={<LoginPage />} />
@@ -32,6 +32,7 @@ export function App() {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="integrations/swiggy" element={<SwiggyIntegrationPage />} />
+            <Route path="ai" element={<AiAssistantPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

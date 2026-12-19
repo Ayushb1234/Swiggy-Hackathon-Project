@@ -40,3 +40,11 @@ Set `MONGODB_URI` to your local MongoDB or MongoDB Atlas connection string and r
 ## Swiggy Integration (Module 4)
 
 Configure `SWIGGY_MCP_BASE_URL`, `SWIGGY_CLIENT_ID`, `SWIGGY_REDIRECT_URI`, and `SWIGGY_TOKEN_ENCRYPTION_KEY` in `backend/.env` after Swiggy onboarding / callback allowlisting. Run `npm run register:swiggy` from this folder to register the OAuth client against the selected Swiggy MCP environment, then copy the printed client ID into `.env`. Swiggy tokens are stored per CampusLoop user and encrypted at rest.
+
+## CampusLoop AI (Module 5)
+
+Optional environment variables:
+
+```env
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-6.3-astra
