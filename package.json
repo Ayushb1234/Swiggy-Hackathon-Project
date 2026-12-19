@@ -11,7 +11,8 @@
     "test": "vitest run",
     "dev:api": "npm --prefix backend run dev",
     "build:api": "npm --prefix backend run build",
-    "typecheck:api": "npm --prefix backend run typecheck"
+    "typecheck:api": "npm --prefix backend run typecheck",
+    "seed:discovery": "npm --prefix backend run seed:discovery"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.4",

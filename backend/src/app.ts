@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
+import discoveryRoutes from './routes/discovery.js';
 
 export const app = express();
 
@@ -22,6 +23,7 @@ const authLimiter = rateLimit({
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'CampusLoop API' }));
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/discovery', discoveryRoutes);
 
 app.use((error: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error?.code === 11000) {

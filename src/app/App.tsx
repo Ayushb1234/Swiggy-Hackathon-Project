@@ -8,6 +8,9 @@ import { RegisterPage } from '../pages/RegisterPage';
 import { OnboardingPage } from '../pages/OnboardingPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ProfilePage } from '../pages/ProfilePage';
+import { TrendingPage } from '../pages/TrendingPage';
+import { RestaurantsPage } from '../pages/RestaurantsPage';
+import { RestaurantDetailPage } from '../pages/RestaurantDetailPage';
 
 export function App() {
   return (
@@ -15,7 +18,9 @@ export function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="trending" element={<ComingSoonPage moduleName="Module 3 — Food Discovery" />} />
+          <Route path="trending" element={<TrendingPage />} />
+          <Route path="restaurants" element={<RestaurantsPage />} />
+          <Route path="restaurants/:slug" element={<RestaurantDetailPage />} />
           <Route path="ai" element={<ComingSoonPage moduleName="Module 5 — CampusLoop AI" />} />
           <Route path="gems" element={<ComingSoonPage moduleName="Module 6 — Local Gems" />} />
           <Route path="insights" element={<ComingSoonPage moduleName="Module 7 — Campus Intelligence" />} />
