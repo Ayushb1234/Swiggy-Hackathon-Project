@@ -1,9 +1,11 @@
-import { Schema, model } from 'mongoose';
+import { Schema, model, models } from 'mongoose';
 
 const campusFoodSignalSchema = new Schema(
   {
     // Pseudonymous HMAC, not a CampusLoop user id or email.
     contributorKey: { type: String, required: true, index: true },
+    // Campus scope is an HMAC. Older signals without a campusKey stay excluded until re-synced.
+    campusKey: { type: String, default: '', index: true },
     // HMAC fingerprint prevents re-importing the same order line without storing its order id.
     sourceFingerprint: { type: String, required: true, unique: true },
     restaurantName: { type: String, required: true, maxlength: 120 },
@@ -15,5 +17,5 @@ const campusFoodSignalSchema = new Schema(
   { timestamps: true },
 );
 
-campusFoodSignalSchema.index({ dateBucket: 1, mealPeriod: 1, dishName: 1 });
-export const CampusFoodSignal = model('CampusFoodSignal', campusFoodSignalSchema);
+campusFoodSignalSchema.index({ campusKey: 1, dateBucket: 1, mealPeriod: 1, dishName: 1 });
+export const CampusFoodSignal = models.CampusFoodSignal || model('CampusFoodSignal', campusFoodSignalSchema);

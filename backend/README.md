@@ -48,3 +48,9 @@ Optional environment variables:
 ```env
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-6.3-astra
+
+## Campus Intelligence (Module 7)
+
+The `/api/insights` routes require CampusLoop authentication. Set `ANALYTICS_HMAC_KEY` to a separate base64-encoded 32-byte random key before enabling analytics consent. Consent is opt-in; disabling it deletes that user's CampusLoop activity events. The Swiggy contribution consent remains separate, and new / re-synced Swiggy dish-line records receive a one-way `campusKey`.
+
+The overview is scoped to the authenticated account's college and campus. Groups are suppressed below five distinct contributors. It reports contributed dish-line units, filter selections and Local Gems votes as separate signal types—not total orders or sales.

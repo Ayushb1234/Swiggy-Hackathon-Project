@@ -10,6 +10,7 @@ CampusLoop is a campus food discovery and community intelligence product. The re
 - **Module 4 — Swiggy Integration:** per-student OAuth scaffolding, personal order history dashboard and opt-in contribution flow.
 - **Module 5 — AI Food Assistant:** conversational recommendations, demo catalog mode, optional OpenAI mode and authorized live search.
 - **Module 6 — Local Gems:** restaurant submissions, community votes/comments and protected moderation workflows.
+- **Module 7 — Campus Intelligence:** consent-based campus analytics, privacy thresholds, admin/partner insight views.
 ## Stack
 
 - Frontend: React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, React Router.
@@ -123,3 +124,26 @@ Add these optional values to `backend/.env`:
 ```env
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-6.3-astra
+
+## Module 7 — Campus Intelligence
+
+Module 7 replaces the `/insights` placeholder with campus-scoped, consent-based analytics and protected administrator / restaurant-partner views. The same dashboard component is available at `/insights`, `/admin/insights` and `/partner/insights`; server-side role guards protect the role-specific routes.
+
+- Students explicitly opt in to CampusLoop discovery activity. Only allow-listed cuisine, meal-period, budget-bucket and restaurant-view dimensions are stored; raw search text is never sent to the analytics event endpoint.
+- Students separately control Swiggy order-signal contribution from the Swiggy integration page. Swiggy signals are pseudonymous and campus-scoped using a one-way HMAC key. Existing older signals without a campus key are excluded until the student syncs again.
+- Aggregated groups are suppressed unless at least five distinct contributors are represented. The dashboard distinguishes Swiggy dish-line signals, CampusLoop filter selections and Local Gems votes. None is presented as confirmed total sales.
+- Demand outlook is a simple directional comparison of recent and previous contributed item units, not a trained model or guaranteed forecast.
+
+Generate a separate 32-byte HMAC key for the backend:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Add it to `backend/.env` (backend only):
+
+```env
+ANALYTICS_HMAC_KEY=your-generated-base64-key
+```
+
+Install updated frontend dependencies from the repository root with `npm install` (Module 7 adds Recharts). Then run `npm run typecheck`, `npm test`, `npm run typecheck:api` and the dev servers. See `docs/MODULE-7.md` and `docs/MODULE-7-COPY-PASTE.md` for implementation and setup.

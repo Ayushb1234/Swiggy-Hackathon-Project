@@ -4,9 +4,11 @@ import { Link } from 'react-router-dom';
 import { SectionHeading } from '../components/SectionHeading';
 import { RestaurantCard } from '../components/discovery/RestaurantCard';
 import { fetchRestaurants, type DiscoveryRestaurant } from '../lib/discoveryApi';
+import { useInsightsTracker } from '../hooks/useInsightsTracker';
 
 export function RestaurantsPage() {
   const [restaurants, setRestaurants] = useState<DiscoveryRestaurant[]>([]);
+  const track = useInsightsTracker();
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState('');
   const [maxPrice, setMaxPrice] = useState<number | ''>('');
@@ -39,7 +41,7 @@ export function RestaurantsPage() {
         <SectionHeading eyebrow="PLACES TO EXPLORE" title="Popular around campus" description="Find quick bites, comfort food and neighbourhood favourites." />
         <div className="restaurant-filter-row">
           <label className="discovery-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search restaurant or locality..." /></label>
-          <label className="filter-select"><span>Cuisine</span><select value={cuisine} onChange={(event) => setCuisine(event.target.value)}><option value="">All cuisines</option><option value="south-indian">South Indian</option><option value="north-indian">North Indian</option><option value="street-food">Street food</option><option value="indo-chinese">Indo-Chinese</option><option value="biryani">Biryani</option></select></label>
+          <label className="filter-select"><span>Cuisine</span><select value={cuisine} onChange={(event) => { const value = event.target.value; setCuisine(value); if (value) track({ eventType: 'filter_selection', dimensionType: 'cuisine', dimensionValue: value }); }}><option value="">All cuisines</option><option value="south-indian">South Indian</option><option value="north-indian">North Indian</option><option value="street-food">Street food</option><option value="indo-chinese">Indo-Chinese</option><option value="biryani">Biryani</option></select></label>
           <label className="filter-select"><span>Budget for two</span><select value={maxPrice} onChange={(event) => setMaxPrice(event.target.value ? Number(event.target.value) : '')}><option value="">Any budget</option><option value="200">Up to ₹200</option><option value="250">Up to ₹250</option><option value="300">Up to ₹300</option></select></label>
           <label className="filter-select"><span>Sort</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="popular">Popularity</option><option value="budget">Budget first</option><option value="new">Recently added</option></select></label>
         </div>

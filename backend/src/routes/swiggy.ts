@@ -5,6 +5,7 @@ import { SwiggyOAuthAttempt } from '../models/SwiggyOAuthAttempt.js';
 import { CampusFoodSignal } from '../models/CampusFoodSignal.js';
 import { encryptSecret, decryptSecret } from '../utils/secretBox.js';
 import { createOAuthState, createPkcePair, hashOAuthState, pseudonymousContributorKey, sourceFingerprint } from '../utils/swiggyCrypto.js';
+import { campusAnalyticsKey, analyticsKeyIsValid } from '../utils/analyticsCrypto.js';
 import { callSwiggyForUser, exchangeAuthorizationCode, getSwiggyMcpBaseUrl, revokeSwiggySession, swiggyIntegrationConfigured } from '../services/swiggyMcp.js';
 
 const router = Router();
@@ -165,6 +166,7 @@ router.get('/orders/:orderId', asyncRoute(async (req, res) => {
 router.patch('/contribution/consent', asyncRoute(async (req, res) => {
   const enabled = req.body?.enabled;
   if (typeof enabled !== 'boolean') { res.status(400).json({ message: 'Consent must be true or false.' }); return; }
+  if (enabled && !analyticsKeyIsValid()) { res.status(503).json({ message: 'Campus analytics is not configured yet. Add a valid base64-encoded 32-byte ANALYTICS_HMAC_KEY to backend/.env before enabling contribution.' }); return; }
   const connection = await SwiggyConnection.findOne({ userId: req.user!._id });
   if (!connection) { res.status(409).json({ message: 'Connect your Swiggy account first.' }); return; }
   connection.analyticsConsent = enabled;
@@ -192,6 +194,7 @@ router.post('/contribution/sync', asyncRoute(async (req, res) => {
 
   const userId = req.user!._id.toString();
   const contributorKey = pseudonymousContributorKey(userId);
+  const campusKey = campusAnalyticsKey(req.user!.college, req.user!.campusLocation);
   const orderResult = await callSwiggyForUser(userId, 'get_food_orders', { addressId: connection.selectedAddressId, orderCount: 15 });
   const orders = Array.isArray(orderResult?.orders) ? orderResult.orders : [];
   let insertedSignals = 0;
@@ -222,7 +225,7 @@ router.post('/contribution/sync', asyncRoute(async (req, res) => {
       const fingerprint = sourceFingerprint(userId, orderId, itemKey);
       const write = await CampusFoodSignal.updateOne(
         { sourceFingerprint: fingerprint },
-        { $setOnInsert: { contributorKey, sourceFingerprint: fingerprint, restaurantName, dishName, quantity, mealPeriod: time.mealPeriod, dateBucket: time.dateBucket } },
+        { $setOnInsert: { contributorKey, sourceFingerprint: fingerprint, restaurantName, dishName, quantity, mealPeriod: time.mealPeriod, dateBucket: time.dateBucket }, $set: { campusKey } },
         { upsert: true },
       );
       if (write.upsertedCount) insertedSignals += 1;
@@ -231,7 +234,7 @@ router.post('/contribution/sync', asyncRoute(async (req, res) => {
 
   connection.set('lastContributionSyncAt', new Date());
   await connection.save();
-  res.json({ ordersReviewed: orders.length, newSignals: insertedSignals, message: 'Sync complete. Only pseudonymous dish, restaurant, quantity, meal-period and day-level signals were retained.' });
+  res.json({ ordersReviewed: orders.length, newSignals: insertedSignals, message: 'Sync complete. Only pseudonymous campus-scoped dish, restaurant, quantity, meal-period and day-level signals were retained.' });
 }));
 
 router.post('/disconnect', asyncRoute(async (req, res) => {

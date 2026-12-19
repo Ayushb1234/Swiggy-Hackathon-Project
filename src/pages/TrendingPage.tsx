@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { SectionHeading } from '../components/SectionHeading';
 import { DiscoveryDishCard } from '../components/discovery/DiscoveryDishCard';
 import { fetchDishes, type DiscoveryDish } from '../lib/discoveryApi';
+import { useInsightsTracker } from '../hooks/useInsightsTracker';
+import { budgetBucketForPrice } from '../lib/insightsMath';
 
 const mealTabs = [
   { id: '', label: 'All day', emoji: '🍽️' },
@@ -15,6 +17,7 @@ const mealTabs = [
 
 export function TrendingPage() {
   const [dishes, setDishes] = useState<DiscoveryDish[]>([]);
+  const track = useInsightsTracker();
   const [query, setQuery] = useState('');
   const [mealPeriod, setMealPeriod] = useState('');
   const [cuisine, setCuisine] = useState('');
@@ -64,12 +67,12 @@ export function TrendingPage() {
       <section className="discovery-section">
         <SectionHeading eyebrow="THE CAMPUS MENU" title="Explore trending dishes" description="Find something that fits the moment, your taste and your budget." action={<Link to="/restaurants" className="text-link">Browse restaurants <ArrowRight size={15} /></Link>} />
         <div className="meal-tabs" role="group" aria-label="Filter by meal period">
-          {mealTabs.map((tab) => <button key={tab.id || 'all'} type="button" className={mealPeriod === tab.id ? 'active' : ''} onClick={() => setMealPeriod(tab.id)}><span>{tab.emoji}</span>{tab.label}</button>)}
+          {mealTabs.map((tab) => <button key={tab.id || 'all'} type="button" className={mealPeriod === tab.id ? 'active' : ''} onClick={() => { setMealPeriod(tab.id); if (tab.id) track({ eventType: 'meal_period_view', dimensionType: 'meal_period', dimensionValue: tab.id }); }}><span>{tab.emoji}</span>{tab.label}</button>)}
         </div>
         <div className="discovery-filter-panel">
           <label className="discovery-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search dosa, momos, biryani..." aria-label="Search dishes" /></label>
-          <label className="filter-select"><span>Cuisine</span><select value={cuisine} onChange={(event) => setCuisine(event.target.value)}><option value="">All cuisines</option><option value="south-indian">South Indian</option><option value="north-indian">North Indian</option><option value="street-food">Street food</option><option value="indo-chinese">Indo-Chinese</option><option value="biryani">Biryani</option></select></label>
-          <label className="filter-select"><span>Budget</span><select value={maxPrice} onChange={(event) => setMaxPrice(event.target.value ? Number(event.target.value) : '')}><option value="">Any price</option><option value="100">Under ₹100</option><option value="150">Under ₹150</option><option value="200">Under ₹200</option></select></label>
+          <label className="filter-select"><span>Cuisine</span><select value={cuisine} onChange={(event) => { const value = event.target.value; setCuisine(value); if (value) track({ eventType: 'filter_selection', dimensionType: 'cuisine', dimensionValue: value }); }}><option value="">All cuisines</option><option value="south-indian">South Indian</option><option value="north-indian">North Indian</option><option value="street-food">Street food</option><option value="indo-chinese">Indo-Chinese</option><option value="biryani">Biryani</option></select></label>
+          <label className="filter-select"><span>Budget</span><select value={maxPrice} onChange={(event) => { const value = event.target.value ? Number(event.target.value) : ''; setMaxPrice(value); const bucket = budgetBucketForPrice(value); if (bucket) track({ eventType: 'filter_selection', dimensionType: 'budget_bucket', dimensionValue: bucket }); }}><option value="">Any price</option><option value="100">Under ₹100</option><option value="150">Under ₹150</option><option value="200">Under ₹200</option></select></label>
           <label className="filter-select"><span>Sort by</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="popular">Popularity</option><option value="trending">Trending up</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
           <button type="button" className={`veg-filter${vegetarian ? ' active' : ''}`} onClick={() => setVegetarian((value) => !value)} aria-pressed={vegetarian}><Leaf size={15} /> Veg only</button>
           <button type="button" className="reset-filter" onClick={resetFilters}><Filter size={14} /> Reset</button>

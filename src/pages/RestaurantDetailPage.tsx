@@ -3,9 +3,11 @@ import { ArrowLeft, ArrowUpRight, Clock3, MapPin, Store } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { DiscoveryDishCard } from '../components/discovery/DiscoveryDishCard';
 import { fetchRestaurant, type DiscoveryDish, type DiscoveryRestaurant } from '../lib/discoveryApi';
+import { useInsightsTracker } from '../hooks/useInsightsTracker';
 
 export function RestaurantDetailPage() {
   const { slug = '' } = useParams();
+  const track = useInsightsTracker();
   const [restaurant, setRestaurant] = useState<DiscoveryRestaurant | null>(null);
   const [dishes, setDishes] = useState<Array<DiscoveryDish & { restaurant: DiscoveryDish['restaurant'] }>>([]);
   const [loading, setLoading] = useState(true);
@@ -17,13 +19,14 @@ export function RestaurantDetailPage() {
     fetchRestaurant(slug).then((result) => {
       if (!active) return;
       setRestaurant(result.restaurant);
+      track({ eventType: 'restaurant_view', dimensionType: 'restaurant', dimensionValue: result.restaurant.slug });
       const restaurantSummary = { name: result.restaurant.name, slug: result.restaurant.slug, locality: result.restaurant.locality, isSwiggyListed: result.restaurant.isSwiggyListed };
       setDishes(result.dishes.map((dish) => ({ ...dish, restaurant: dish.restaurant ?? restaurantSummary })) as Array<DiscoveryDish & { restaurant: DiscoveryDish['restaurant'] }>);
     }).catch((err: unknown) => {
       if (active) setError(err instanceof Error ? err.message : 'Unable to load this restaurant.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [slug]);
+  }, [slug, track]);
 
   if (loading) return <div className="page-container discovery-empty detail-state">Loading restaurant details…</div>;
   if (error || !restaurant) return <div className="page-container discovery-empty detail-state"><strong>Restaurant not found</strong><p>{error || 'This restaurant is not in the current demo catalog.'}</p><Link to="/restaurants" className="button button-outline">Back to restaurants</Link></div>;
